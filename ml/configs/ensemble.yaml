@@ -1,15 +1,15 @@
 weights:
   image:
-    cnn_spatial: 0.36
-    vit_global: 0.30
-    frequency_spectral: 0.18
-    ela_compression: 0.16
-  video:
-    cnn_spatial: 0.30
-    vit_global: 0.24
-    temporal_consistency: 0.22
-    frequency_spectral: 0.12
+    cnn_spatial: 0.40
+    vit_global: 0.35
+    frequency_spectral: 0.13
     ela_compression: 0.12
+  video:
+    cnn_spatial: 0.32
+    vit_global: 0.28
+    temporal_consistency: 0.20
+    frequency_spectral: 0.10
+    ela_compression: 0.10
 calibration:
   temperature: 1.12
   disagreement_moderate: 0.14

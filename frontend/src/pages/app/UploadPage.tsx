@@ -113,7 +113,7 @@ export const UploadPage: React.FC = () => {
           <div>
             <label className="field-label">Model Ensemble Profile</label>
             <select className="select" value={profile} onChange={(e) => setProfile(e.target.value)}>
-              <option value="balanced">Balanced (CNN 36% / ViT 30% / FFT 18% / ELA 16%)</option>
+              <option value="balanced">Balanced (CNN 40% / ViT 35% / FFT 13% / ELA 12%)</option>
               <option value="strict">Neural-Weighted (Higher CNN + ViT sensitivity)</option>
             </select>
           </div>

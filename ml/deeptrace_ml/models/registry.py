@@ -37,7 +37,7 @@ class ModelRegistry:
                 "status": "active",
                 "runtime_mode": "pretrained_checkpoint" if cnn_ckpt else "signal_calibrated_baseline",
                 "checkpoint_found": bool(cnn_ckpt),
-                "default_weight": 0.36,
+                "default_weight": 0.32,
                 "modalities": ["image", "video"],
                 "known_limitations": [
                     "Sensitive to aggressive JPEG/H.264 recompression.",
@@ -52,7 +52,7 @@ class ModelRegistry:
                 "status": "active",
                 "runtime_mode": "pretrained_checkpoint" if vit_ckpt else "signal_calibrated_baseline",
                 "checkpoint_found": bool(vit_ckpt),
-                "default_weight": 0.30,
+                "default_weight": 0.28,
                 "modalities": ["image", "video"],
                 "known_limitations": [
                     "Tight face crops with little background context reduce global coherence signal.",
@@ -67,7 +67,7 @@ class ModelRegistry:
                 "status": "active",
                 "runtime_mode": "deterministic_cv_forensics",
                 "checkpoint_found": True,
-                "default_weight": 0.22,
+                "default_weight": 0.20,
                 "modalities": ["video"],
                 "known_limitations": [
                     "Rapid camera panning or strobe lighting increases frame-to-frame difference.",
@@ -81,7 +81,7 @@ class ModelRegistry:
                 "status": "active",
                 "runtime_mode": "deterministic_cv_forensics",
                 "checkpoint_found": True,
-                "default_weight": 0.16,
+                "default_weight": 0.20,
                 "modalities": ["image", "video"],
                 "known_limitations": [
                     "Multiple re-saves flatten ELA differentials and weaken compression mismatch cues.",

@@ -48,6 +48,11 @@ def _sync_model_registry() -> None:
                         known_limitations=item["known_limitations"],
                     )
                 )
+            else:
+                existing.weight = item["default_weight"]
+                existing.architecture = item["architecture"]
+                existing.runtime_mode = item["runtime_mode"]
+                existing.checkpoint_found = item["checkpoint_found"]
         db.commit()
 
 

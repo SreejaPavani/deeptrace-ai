@@ -24,10 +24,20 @@ export const ModelCardsPage: React.FC = () => {
 
   return (
     <div className="container stack" style={{ paddingTop: 36, gap: 20 }}>
-      <div>
-        <span className="badge badge-cyan">Open Documentation</span>
-        <h1 className="page-title" style={{ marginTop: 8 }}>Model Cards</h1>
-        <p className="page-subtitle">Live metadata pulled from the DeepTrace AI model registry.</p>
+      <div className="row-between" style={{ flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <span className="badge badge-cyan">Open Documentation</span>
+          <h1 className="page-title" style={{ marginTop: 8 }}>Model Cards</h1>
+          <p className="page-subtitle">Live metadata pulled from the DeepTrace AI model registry.</p>
+        </div>
+        {models.length > 0 && (
+          <div className="card" style={{ padding: "10px 16px" }}>
+            <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Total Ensemble Weight</div>
+            <div className="mono" style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--accent-primary)" }}>
+              {Math.round(models.reduce((sum, m) => sum + (m.weight || 0), 0) * 100)}%
+            </div>
+          </div>
+        )}
       </div>
       <ResponsibleAIDisclaimer compact />
       <div className="grid-2">
@@ -40,7 +50,10 @@ export const ModelCardsPage: React.FC = () => {
             <div style={{ fontSize: "0.82rem", color: "var(--accent-cyan)" }}>{m.architecture}</div>
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               <span className="badge badge-slate">v{m.version}</span>
-              <span className="badge badge-indigo">Weight: {(m.weight * 100).toFixed(0)}%</span>
+              <span className="badge badge-indigo">Weight: {Math.round(m.weight * 100)}%</span>
+              {m.modalities.map((mod) => (
+                <span key={mod} className="badge badge-cyan">{mod}</span>
+              ))}
               <span className="badge badge-amber">{m.runtime_mode}</span>
             </div>
             <div>

@@ -137,13 +137,13 @@ class ForensicsPipeline:
                 warnings.append("low_resolution_face_crop")
 
         weights = self.ensemble_cfg.get("weights", {}).get("image", {
-            "cnn_spatial": 0.36,
-            "vit_global": 0.30,
-            "frequency_spectral": 0.18,
-            "ela_compression": 0.16,
+            "cnn_spatial": 0.40,
+            "vit_global": 0.35,
+            "frequency_spectral": 0.13,
+            "ela_compression": 0.12,
         })
         if model_profile == "strict":
-            weights = {**weights, "cnn_spatial": 0.40, "vit_global": 0.34, "frequency_spectral": 0.14, "ela_compression": 0.12}
+            weights = {**weights, "cnn_spatial": 0.43, "vit_global": 0.37, "frequency_spectral": 0.10, "ela_compression": 0.10}
         temp = float(self.ensemble_cfg.get("calibration", {}).get("temperature", 1.12))
 
         model_scores = {
@@ -372,11 +372,11 @@ class ForensicsPipeline:
         mean_cnn = round(float(np.mean(cnn_scores)), 4)
         mean_vit = round(float(np.mean(vit_scores)), 4)
         weights = self.ensemble_cfg.get("weights", {}).get("video", {
-            "cnn_spatial": 0.30,
-            "vit_global": 0.24,
-            "temporal_consistency": 0.22,
-            "frequency_spectral": 0.12,
-            "ela_compression": 0.12,
+            "cnn_spatial": 0.32,
+            "vit_global": 0.28,
+            "temporal_consistency": 0.20,
+            "frequency_spectral": 0.10,
+            "ela_compression": 0.10,
         })
         temp = float(self.ensemble_cfg.get("calibration", {}).get("temperature", 1.12))
         model_scores = {

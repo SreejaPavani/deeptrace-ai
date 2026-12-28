@@ -1,7 +1,7 @@
-"""Seed DeepTrace AI with realistic demo users, real analyzed images & video, PDF reports, and audit logs."""
+"""Seed DeepTrace AI with realistic demo users, real studio portrait & video, PDF reports, and audit logs."""
 from __future__ import annotations
 
-import hashlib
+import io
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -14,16 +14,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 sys.path.insert(0, str(REPO_ROOT / "ml"))
 
-from app.core.security import generate_api_key, generate_share_token, hash_password
+from app.core.security import generate_api_key, hash_password
 from app.db.base import Base
 import app.db.models  # noqa: F401
 from app.db.models.analysis import Analysis
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AuditLog
 from app.db.models.feedback import AnalysisFeedback
-from app.db.models.media import MediaAsset
 from app.db.models.model_entry import ModelRegistryEntry
-from app.db.models.report import ForensicReport
 from app.db.models.share_link import ShareLink
 from app.db.models.user import User
 from app.db.models.webhook import Webhook
@@ -32,126 +30,108 @@ from app.services.analysis_service import create_analysis_record, execute_analys
 from app.services.media_service import save_uploaded_media
 from app.services.report_service import create_forensic_report
 from deeptrace_ml.models.registry import ModelRegistry
+from deeptrace_ml.preprocessing.face_detector import detect_faces
+
+PORTRAIT_ASSET = REPO_ROOT / "scripts" / "assets" / "demo_portrait.jpg"
 
 
-def _draw_synthetic_portrait(variant: str) -> bytes:
-    """Create crisp studio portrait-style test image with realistic lighting & optional splice cue."""
-    w, h = 768, 512
-    img = Image.new("RGB", (w, h), (22, 32, 48))
+def _load_base_portrait(target_w: int = 960, target_h: int = 640) -> np.ndarray:
+    """Load the bundled photorealistic studio portrait (or synthesize a fallback)."""
+    if PORTRAIT_ASSET.exists():
+        with Image.open(PORTRAIT_ASSET) as pil_img:
+            img = pil_img.convert("RGB")
+            img = img.resize((target_w, target_h), Image.Resampling.LANCZOS)
+            return np.asarray(img, dtype=np.uint8)
+
+    # Procedural fallback only if asset missing
+    img = Image.new("RGB", (target_w, target_h), (195, 190, 182))
     draw = ImageDraw.Draw(img)
+    cx, cy = target_w // 2, int(target_h * 0.42)
+    draw.ellipse([cx - 105, cy - 135, cx + 105, cy + 120], fill=(196, 152, 126))
+    return np.asarray(img.filter(ImageFilter.GaussianBlur(radius=1)), dtype=np.uint8)
 
-    # Background gradient
-    for y in range(h):
-        t = y / h
-        if variant == "clean":
-            col = (int(28 + 20 * t), int(48 + 30 * t), int(64 + 34 * t))
-        elif variant == "elevated":
-            col = (int(34 + 35 * t), int(28 + 20 * t), int(58 + 32 * t))
-        else:
-            col = (int(30 + 25 * t), int(42 + 24 * t), int(54 + 28 * t))
-        draw.line([(0, y), (w, y)], fill=col)
 
-    # Subtle background grid/bokeh
-    rng = np.random.default_rng({"clean": 11, "moderate": 22, "elevated": 33}[variant])
-    for _ in range(18):
-        bx = int(rng.integers(20, w - 20))
-        by = int(rng.integers(20, h - 20))
-        r = int(rng.integers(18, 62))
-        c = tuple(int(v) for v in rng.integers(55, 115, size=3))
-        draw.ellipse([bx - r, by - r, bx + r, by + r], fill=c)
-    img = img.filter(ImageFilter.GaussianBlur(radius=12))
-    draw = ImageDraw.Draw(img)
+def _encode_jpeg(arr: np.ndarray, quality: int = 92) -> bytes:
+    buf = io.BytesIO()
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
 
-    # Shoulders / torso
-    cx, cy = w // 2, 235
-    draw.ellipse([cx - 175, 345, cx + 175, 650], fill=(38, 52, 74))
-    draw.polygon([(cx - 48, 350), (cx + 48, 350), (cx, 445)], fill=(215, 224, 235))
 
-    # Neck & head
-    skin = (214, 174, 148) if variant != "elevated" else (222, 168, 138)
-    draw.rectangle([cx - 34, 305, cx + 34, 378], fill=(192, 152, 128))
-    draw.ellipse([cx - 88, cy - 118, cx + 88, cy + 96], fill=skin)
+def _build_portrait_variant(variant: str) -> bytes:
+    base = _load_base_portrait(960, 640)
+    if variant == "clean":
+        return _encode_jpeg(base, quality=94)
 
-    # Hair silhouette
-    hair = (36, 28, 26) if variant != "moderate" else (58, 42, 34)
-    draw.pieslice([cx - 94, cy - 132, cx + 94, cy + 20], 180, 360, fill=hair)
-    draw.ellipse([cx - 92, cy - 120, cx - 64, cy - 10], fill=hair)
-    draw.ellipse([cx + 64, cy - 120, cx + 92, cy - 10], fill=hair)
+    arr = base.astype(np.float32)
+    if variant == "moderate":
+        # Simulate social-media recompression + gentle denoise softening
+        soft = cv2.bilateralFilter(base, d=7, sigmaColor=35, sigmaSpace=35)
+        return _encode_jpeg(soft, quality=52)
 
-    # Eyes, brows, nose, mouth
-    draw.ellipse([cx - 46, cy - 28, cx - 18, cy - 10], fill=(242, 244, 246))
-    draw.ellipse([cx + 18, cy - 28, cx + 46, cy - 10], fill=(242, 244, 246))
-    draw.ellipse([cx - 37, cy - 26, cx - 25, cy - 12], fill=(38, 48, 60))
-    draw.ellipse([cx + 25, cy - 26, cx + 37, cy - 12], fill=(38, 48, 60))
-    draw.line([(cx - 50, cy - 38), (cx - 16, cy - 42)], fill=hair, width=5)
-    draw.line([(cx + 16, cy - 42), (cx + 50, cy - 38)], fill=hair, width=5)
-    draw.line([(cx, cy - 10), (cx - 4, cy + 26), (cx + 8, cy + 30)], fill=(176, 136, 112), width=3)
-    draw.arc([cx - 28, cy + 38, cx + 28, cy + 68], 10, 170, fill=(164, 88, 86), width=4)
+    # "elevated": apply realistic localized face-region edit inside detected face oval
+    # so Grad-CAM, ViT Attention, ELA, and FFT highlight the actual facial zone clearly
+    faces = detect_faces(base)
+    if faces:
+        x, y, w, h = faces[0]["px_box"]
+    else:
+        h, w = 260, 220
+        x, y = (base.shape[1] - w) // 2, int(base.shape[0] * 0.16)
 
-    arr = np.asarray(img, dtype=np.float32)
+    cx, cy = x + w // 2, y + h // 2
+    yy, xx = np.ogrid[: base.shape[0], : base.shape[1]]
+    ell = ((xx - cx) / max(w * 0.48, 1.0)) ** 2 + ((yy - cy) / max(h * 0.56, 1.0)) ** 2
+    mask = np.clip((1.0 - ell) * 3.0, 0.0, 1.0).astype(np.float32)
+    mask = cv2.GaussianBlur(mask, (25, 25), 0)[:, :, None]
 
-    # Add natural camera sensor grain
-    noise = rng.normal(0, 3.0 if variant == "clean" else 2.2, size=arr.shape)
-    arr = np.clip(arr + noise, 0, 255)
+    # Edited patch: over-smoothed texture + slight warm/cool shift + subtle upsampling grid
+    edited = cv2.GaussianBlur(arr, (9, 9), 0)
+    edited[:, :, 0] = np.clip(edited[:, :, 0] * 1.09 + 6, 0, 255)
+    edited[:, :, 2] = np.clip(edited[:, :, 2] * 0.88, 0, 255)
+    grid = np.zeros((arr.shape[0], arr.shape[1]), dtype=np.float32)
+    grid[::4, :] = 10.0
+    grid[:, ::4] += 7.0
+    edited = np.clip(edited + grid[:, :, None], 0, 255)
 
-    if variant in {"moderate", "elevated"}:
-        # Inject realistic localized blending/texture-smoothing & color-shift anomaly in face region
-        # to give the real OpenCV/PyTorch analyzers clear differential signals to highlight.
-        y0, y1, x0, x1 = cy - 90, cy + 80, cx - 76, cx + 76
-        patch = arr[y0:y1, x0:x1].copy()
-        if variant == "elevated":
-            patch = cv2.GaussianBlur(patch, (13, 13), 0)
-            # Subtle chroma shift + synthetic periodic micro-grid
-            patch[:, :, 0] = np.clip(patch[:, :, 0] * 1.11 + 8, 0, 255)
-            patch[:, :, 2] = np.clip(patch[:, :, 2] * 0.86, 0, 255)
-            grid = np.zeros_like(patch[:, :, 0])
-            grid[::4, :] = 14.0
-            grid[:, ::4] += 10.0
-            patch += grid[:, :, None]
-        else:
-            patch = cv2.GaussianBlur(patch, (7, 7), 0)
-            patch[:, :, 0] = np.clip(patch[:, :, 0] * 1.05, 0, 255)
-        arr[y0:y1, x0:x1] = np.clip(patch, 0, 255)
-
-    out_path = Path(REPO_ROOT / "backend" / "data" / f"_seed_{variant}.jpg")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(arr.astype(np.uint8)).save(out_path, format="JPEG", quality=93 if variant == "clean" else 88)
-    data = out_path.read_bytes()
-    out_path.unlink(missing_ok=True)
-    return data
+    blended = arr * (1.0 - mask) + edited * mask
+    return _encode_jpeg(blended, quality=88)
 
 
 def _generate_demo_video() -> bytes:
-    """Create a real playable MP4 clip with subtle motion and localized mid-clip flicker anomalies."""
+    """Create a real playable MP4 clip from the studio portrait with subtle motion & mid-clip anomaly."""
     tmp_path = REPO_ROOT / "backend" / "data" / "_seed_clip.mp4"
     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-    w, h = 640, 360
+    w, h = 640, 426
     fps = 12
     total_frames = 36
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(str(tmp_path), fourcc, fps, (w, h))
 
-    base_bytes = _draw_synthetic_portrait("clean")
-    tmp_img = tmp_path.with_suffix(".jpg")
-    tmp_img.write_bytes(base_bytes)
-    base_bgr = cv2.resize(cv2.imread(str(tmp_img)), (w, h))
-    tmp_img.unlink(missing_ok=True)
+    base_rgb = _load_base_portrait(w, h)
+    base_bgr = cv2.cvtColor(base_rgb, cv2.COLOR_RGB2BGR)
+    faces = detect_faces(base_rgb)
+    if faces:
+        fx, fy, fw, fh = faces[0]["px_box"]
+    else:
+        fx, fy, fw, fh = 220, 70, 200, 210
 
     for i in range(total_frames):
         frame = base_bgr.copy()
-        # Smooth camera sway
         dx = int(np.sin(i * 0.25) * 6)
-        M = np.float32([[1, 0, dx], [0, 1, 0]])
+        dy = int(np.cos(i * 0.18) * 3)
+        M = np.float32([[1, 0, dx], [0, 1, dy]])
         frame = cv2.warpAffine(frame, M, (w, h), borderMode=cv2.BORDER_REFLECT)
-        # Inject synthetic anomaly spike on frames 14..22 (mid-clip)
+
+        # Inject subtle mid-clip facial texture/color flicker across frames 14..22
         if 14 <= i <= 22:
-            roi = frame[90:235, 245:395].astype(np.float32)
-            roi = cv2.GaussianBlur(roi, (11, 11), 0)
+            x0, y0 = max(0, fx + dx), max(0, fy + dy)
+            x1, y1 = min(w, x0 + fw), min(h, y0 + fh)
+            roi = frame[y0:y1, x0:x1].astype(np.float32)
+            roi = cv2.GaussianBlur(roi, (9, 9), 0)
             if i % 2 == 0:
-                roi[:, :, 2] = np.clip(roi[:, :, 2] * 1.18 + 12, 0, 255)
+                roi[:, :, 2] = np.clip(roi[:, :, 2] * 1.15 + 10, 0, 255)
             else:
-                roi[:, :, 0] = np.clip(roi[:, :, 0] * 1.14 + 10, 0, 255)
-            frame[90:235, 245:395] = roi.astype(np.uint8)
+                roi[:, :, 0] = np.clip(roi[:, :, 0] * 1.12 + 8, 0, 255)
+            frame[y0:y1, x0:x1] = roi.astype(np.uint8)
         writer.write(frame)
 
     writer.release()
@@ -163,10 +143,11 @@ def _generate_demo_video() -> bytes:
 def seed() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
-        # 1. Model Registry
+        # 1. Sync Model Registry (always keeps weights summing to 100%)
         reg = ModelRegistry()
         for item in reg.list_models():
-            if not db.query(ModelRegistryEntry).filter(ModelRegistryEntry.id == item["id"]).first():
+            existing = db.query(ModelRegistryEntry).filter(ModelRegistryEntry.id == item["id"]).first()
+            if not existing:
                 db.add(
                     ModelRegistryEntry(
                         id=item["id"],
@@ -182,6 +163,9 @@ def seed() -> None:
                         known_limitations=item["known_limitations"],
                     )
                 )
+            else:
+                existing.weight = item["default_weight"]
+                existing.architecture = item["architecture"]
         db.commit()
 
         # 2. Demo Users
@@ -214,16 +198,15 @@ def seed() -> None:
             db.add(reviewer)
             db.commit()
 
-        # Skip media seeding if analyses already exist
         if db.query(Analysis).count() > 0:
             print("Database already contains seeded analyses. Skipping duplicate seed.")
             return
 
-        # 3. Seed & Run Real Pipeline on 3 Images + 1 Video
+        # 3. Seed & Run Real Pipeline on 3 Realistic Portraits + 1 Video
         samples = [
-            ("studio_press_headshot.jpg", "image/jpeg", _draw_synthetic_portrait("clean"), "Studio Press Headshot — Control Sample", "balanced"),
-            ("social_profile_recompressed.jpg", "image/jpeg", _draw_synthetic_portrait("moderate"), "Social Profile Upload — Moderate Texture Check", "balanced"),
-            ("executive_portrait_suspect.jpg", "image/jpeg", _draw_synthetic_portrait("elevated"), "Executive Portrait — Splice & Grid Audit", "strict"),
+            ("studio_press_headshot.jpg", "image/jpeg", _build_portrait_variant("clean"), "Studio Press Headshot — Control Sample", "balanced"),
+            ("social_profile_recompressed.jpg", "image/jpeg", _build_portrait_variant("moderate"), "Social Profile Upload — Recompressed Check", "balanced"),
+            ("executive_portrait_suspect.jpg", "image/jpeg", _build_portrait_variant("elevated"), "Portrait Face-Region Audit — Splice Demo", "strict"),
             ("keynote_statement_clip.mp4", "video/mp4", _generate_demo_video(), "Keynote Statement Clip — Temporal Audit", "balanced"),
         ]
 
@@ -254,7 +237,7 @@ def seed() -> None:
                 analysis_id=created_analyses[2].id,
                 user_id=analyst.id,
                 category="corroboration_needed",
-                notes="Periodic micro-grid and color-temperature mismatch observed in face crop. Recommend obtaining original camera RAW before making editorial determinations.",
+                notes="Localized smoothing, chroma mismatch, and periodic high-frequency cues detected on the facial region. Recommend obtaining original camera RAW before making any determination.",
             )
         )
         _, prefix, hashed = generate_api_key()
