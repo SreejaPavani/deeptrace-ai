@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "artifact_types": [
+    {
+      "id": "blending_boundary",
+      "label": "Blending Boundary",
+      "description": "Sharp transition in texture, noise floor, or color temperature around a face or composited edge."
+    },
+    {
+      "id": "frequency_anomaly",
+      "label": "Frequency Anomaly",
+      "description": "Unusual high-frequency spectral distribution or periodic grid patterns often linked to upsampling or synthesis."
+    },
+    {
+      "id": "compression_mismatch",
+      "label": "Compression Mismatch",
+      "description": "Localized Error Level Analysis (ELA) variance differing significantly from surrounding background regions."
+    },
+    {
+      "id": "texture_smoothing",
+      "label": "Texture Smoothing",
+      "description": "Over-smoothed skin/surface micro-texture with unnaturally low local gradient variance."
+    },
+    {
+      "id": "landmark_inconsistency",
+      "label": "Landmark Inconsistency",
+      "description": "Asymmetric facial geometry, lighting angle mismatch, or unstable eye/mouth landmarks across frames."
+    },
+    {
+      "id": "temporal_flicker",
+      "label": "Temporal Flicker",
+      "description": "Frame-to-frame luminance, pose, or identity texture jitter between consecutive video frames."
+    },
+    {
+      "id": "attention_hotspot",
+      "label": "Attention Hotspot",
+      "description": "Patch region receiving elevated Vision Transformer self-attention weight during anomaly scoring."
+    }
+  ]
+}

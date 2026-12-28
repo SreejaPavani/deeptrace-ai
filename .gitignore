@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Local data & secrets
+.env
+backend/data/
+ml/weights/*.pt
+ml/weights/*.pth
+ml/weights/*.safetensors
+ml/weights/*.onnx
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

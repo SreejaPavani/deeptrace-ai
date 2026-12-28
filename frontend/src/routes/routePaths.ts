@@ -1,0 +1,37 @@
+export const ROUTES = {
+  home: "/",
+  demo: "/demo",
+  methodology: "/methodology",
+  limitations: "/limitations",
+  modelCards: "/model-cards",
+  contact: "/contact",
+  privacy: "/privacy",
+  terms: "/terms",
+
+  login: "/auth/login",
+  register: "/auth/register",
+  verifyEmail: "/auth/verify-email",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
+
+  dashboard: "/app/dashboard",
+  upload: "/app/upload",
+  batch: "/app/batch",
+  analyses: "/app/analyses",
+  analysis: (id: string) => `/app/analyses/${id}`,
+  compare: "/app/compare",
+  reports: "/app/reports",
+  apiKeys: "/app/api-keys",
+  settingsProfile: "/app/settings/profile",
+  settingsSecurity: "/app/settings/security",
+  settingsRetention: "/app/settings/data-retention",
+  settingsNotifications: "/app/settings/notifications",
+
+  sharedReport: (token: string) => `/shared/reports/${token}`,
+
+  adminOverview: "/admin/overview",
+  adminModels: "/admin/models",
+  adminJobs: "/admin/jobs",
+  adminAuditLogs: "/admin/audit-logs",
+  adminUsers: "/admin/users",
+};

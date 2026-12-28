@@ -1,0 +1,12 @@
+profile: balanced
+video:
+  max_sampled_frames: 24
+  target_fps: 1.5
+  max_dimension: 960
+  ela_quality: 88
+  heatmap_alpha: 0.48
+  max_regions: 10
+  region_threshold: 0.55
+face:
+  min_size_px: 48
+  expand_ratio: 0.22

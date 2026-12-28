@@ -1,0 +1,19 @@
+FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/backend:/app/ml:/app
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip libglib2.0-0 libgl1 && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt backend/requirements.txt
+COPY ml/requirements.txt ml/requirements.txt
+RUN pip3 install --no-cache-dir celery redis -r backend/requirements.txt -r ml/requirements.txt
+
+COPY ml ml
+COPY backend backend
+COPY workers workers
+COPY shared shared
+
+CMD ["celery", "-A", "workers.celery_app:celery_app", "worker", "--loglevel=info"]

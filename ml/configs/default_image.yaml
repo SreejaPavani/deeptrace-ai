@@ -1,0 +1,10 @@
+profile: balanced
+image:
+  max_dimension: 1280
+  ela_quality: 90
+  heatmap_alpha: 0.48
+  max_regions: 8
+  region_threshold: 0.56
+face:
+  min_size_px: 48
+  expand_ratio: 0.22

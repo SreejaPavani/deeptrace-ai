@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deeptrace.ai/schemas/report.schema.json",
+  "title": "DeepTrace Forensic Report",
+  "type": "object",
+  "required": ["report_id", "analysis_id", "generated_at", "summary", "disclaimer"],
+  "properties": {
+    "report_id": { "type": "string" },
+    "analysis_id": { "type": "string" },
+    "title": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "summary": { "type": "object" },
+    "media_metadata": { "type": "object" },
+    "model_breakdown": { "type": "object" },
+    "suspicious_regions": { "type": "array", "items": { "type": "object" } },
+    "faces": { "type": "array", "items": { "type": "object" } },
+    "timeline_summary": { "type": ["object", "null"] },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "disclaimer": { "type": "string" }
+  }
+}

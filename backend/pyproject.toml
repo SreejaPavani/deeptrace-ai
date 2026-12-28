@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deeptrace-backend"
+version = "1.0.0"
+description = "DeepTrace AI FastAPI Forensics Backend"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "PyJWT>=2.8",
+    "python-multipart>=0.0.9",
+    "reportlab>=4.1",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.9",
+    "PyYAML>=6.0",
+]

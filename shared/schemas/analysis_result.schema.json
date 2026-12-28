@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deeptrace.ai/schemas/analysis_result.schema.json",
+  "title": "DeepTrace Analysis Result",
+  "type": "object",
+  "required": ["analysis_id", "media_type", "status", "assessment", "model_breakdown"],
+  "properties": {
+    "analysis_id": { "type": "string" },
+    "media_type": { "type": "string", "enum": ["image", "video"] },
+    "status": {
+      "type": "string",
+      "enum": ["queued", "ingested", "faces_detected", "cnn_done", "vit_done", "heatmaps_ready", "completed", "failed"]
+    },
+    "assessment": {
+      "type": "object",
+      "required": [
+        "manipulation_likelihood",
+        "confidence_interval_95",
+        "likelihood_band",
+        "model_disagreement",
+        "media_quality_warnings",
+        "disclaimer"
+      ],
+      "properties": {
+        "manipulation_likelihood": { "type": "number", "minimum": 0, "maximum": 1 },
+        "confidence_interval_95": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "likelihood_band": {
+          "type": "string",
+          "enum": ["low_indicators", "inconclusive", "moderate_indicators", "elevated_indicators", "high_indicators"]
+        },
+        "model_disagreement": { "type": "string", "enum": ["low", "moderate", "high"] },
+        "disagreement_index": { "type": "number", "minimum": 0, "maximum": 1 },
+        "media_quality_warnings": { "type": "array", "items": { "type": "string" } },
+        "disclaimer": { "type": "string" }
+      }
+    },
+    "model_breakdown": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["model", "score"],
+        "properties": {
+          "model": { "type": "string" },
+          "score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+          "calibration_note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

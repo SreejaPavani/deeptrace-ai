@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "principle": "Probabilistic assessment only. Bands represent modeled indicator strength, never definitive proof of authenticity or forgery.",
+  "bands": [
+    {
+      "id": "low_indicators",
+      "label": "Low Indicators",
+      "min": 0.0,
+      "max": 0.25,
+      "color": "#047857",
+      "summary": "Few detectable manipulation artifacts under current models and media quality. Does not guarantee authenticity."
+    },
+    {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "min": 0.25,
+      "max": 0.45,
+      "color": "#57534e",
+      "summary": "Mixed or weak signals; compression, resolution, or domain shift may obscure artifacts. Human review recommended."
+    },
+    {
+      "id": "moderate_indicators",
+      "label": "Moderate Indicators",
+      "min": 0.45,
+      "max": 0.65,
+      "color": "#b45309",
+      "summary": "Notable anomalies in one or more forensic channels. Inspect visual overlays, metadata, and provenance independently."
+    },
+    {
+      "id": "elevated_indicators",
+      "label": "Elevated Indicators",
+      "min": 0.65,
+      "max": 0.85,
+      "color": "#c2410c",
+      "summary": "Multiple converging manipulation indicators across spatial, frequency, or temporal analyses. Corroborate externally."
+    },
+    {
+      "id": "high_indicators",
+      "label": "High Indicators",
+      "min": 0.85,
+      "max": 1.0,
+      "color": "#b91c1c",
+      "summary": "Strong concurrent indicators detected by ensemble models. Still probabilistic and requires human forensic verification."
+    }
+  ]
+}

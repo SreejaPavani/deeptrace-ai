@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deeptrace-ml"
+version = "1.0.0"
+description = "DeepTrace AI PyTorch + OpenCV multimodal deepfake forensics engine"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.9",
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "PyYAML>=6.0",
+]
