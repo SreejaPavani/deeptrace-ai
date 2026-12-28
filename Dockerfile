@@ -20,7 +20,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STORAGE_BACKEND=local \
     LOCAL_STORAGE_DIR=/app/backend/data/storage \
     DATABASE_URL=sqlite:////app/backend/data/deeptrace.db \
-    ML_DEVICE=cpu
+    ML_DEVICE=cpu \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1
 
 WORKDIR /app
 
@@ -49,4 +52,4 @@ RUN mkdir -p /app/backend/data/storage
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1"]
